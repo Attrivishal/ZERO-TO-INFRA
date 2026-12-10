@@ -2023,4 +2023,27 @@ At this point, the file system exists, but EC2 cannot access it until we configu
 
   These outputs allow you to retrieve the generated EFS details after deployment.
 
-  
+## 9.7 Understand the complete Terraform Configuration
+    
+    Your resource dependency structure is:
+
+          VPC (Existing)
+               |
+     +-------------------------+
+     |                         |
+     v                         v
+    EC2 Security Group     Private Subnets
+    (Existing)             (Existing)
+        |
+        | Referenced by
+        v
+       EFS Security Group
+        |
+        |
+     +-----------------------------+
+     |                             |
+     v                             v
+    EFS File System          EFS Mount Targets
+                              |
+                              |
+                         Subnet A / B
