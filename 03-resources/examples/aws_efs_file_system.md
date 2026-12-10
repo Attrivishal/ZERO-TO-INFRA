@@ -2048,5 +2048,44 @@ At this point, the file system exists, but EC2 cannot access it until we configu
                               |
                          Subnet A / B
 
+    The actual dependency graph also includes the EFS file system reference and the security group reference in each mount target.
 
-                         
+
+## 9.8 Initialize and Validate Terraform
+
+  Run:
+      
+        terraform fmt
+        terraform init 
+        terraform validate 
+  
+  Then inspect the execution plan:
+    
+       terraform plan
+
+   
+   Expected summary, assuming none of these resources already exist in Terraform state:
+
+    
+    Plan: 4 to add, 0 to change, 0 to destroy.
+
+ The four resources are:
+
+      1. One EFS file system.
+      2. One EFS security group.
+      3. Two EFS mount targets.
+
+      The actual output will include additional attributes.
+
+   Before applying, verify:
+
+    - The subnet IDs belong to the specified VPC.
+    - The subnets are in different Availability Zones.
+    - The EC2 security group belongs to the same VPC.
+    - The NFS security-group rule references the correct EC2 security group.
+
+## 9.9 Apply the Configuration
+
+Once the plan is correct:
+  
+  terraform apply
