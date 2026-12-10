@@ -1969,4 +1969,58 @@ At this point, the file system exists, but EC2 cannot access it until we configu
      security_groups = [aws_security_group.efs.id]
   }
 
+  Understand this resource carefully.
+
+  Argument                    	Purpose
+  for_each                         creates one mount target for each subnet entry
+  file_system_id                   identifies the EFS file system
+  subnet_id                        Specifies the subnet for the mount target 
+  security_groups                   Controls network access to the mount target
+
+  The file_system_id reference creates an implicit dependency on the EFS file system.
+
+  The security group reference creates another dependency.
+
+
+  Conceptually:
+
+        EFS File System
+              |
+              |
+       +-------------------+
+       |                   |
+       v                   v
+    Mount Target A       Mount Target B
+       |                   |
+    Subnet A             Subnet B
+       |                   |
+    AZ us-east-1a       AZ us-east-1b
+
+
+    For a Regional file system, use one mount target per Availability Zone in which clients need access.
+
+## 9.6 Create Terraform Outputs
+
+    Create  outputs.tf .
+
+       output "efs_file_system_id" {
+       description = "EFS file system ID"
+      value       = aws_efs_file_system.application_efs.id
+    }
+
+      output "efs_file_system_arn" {
+      description = "EFS file system ARN"
+      value       = aws_efs_file_system.application_efs.arn
+   }
+
+     output "efs_mount_target_ips" {
+     description = "Private IP addresses of EFS mount targets"
+     value = {
+     for az, target in aws_efs_mount_target.application_mount :
+    az => target.ip_address
+   }
+  }
+
+  These outputs allow you to retrieve the generated EFS details after deployment.
+
   
