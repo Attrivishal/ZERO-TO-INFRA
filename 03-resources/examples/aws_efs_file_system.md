@@ -1924,4 +1924,13 @@ These are placeholders. Replace them with IDs from your AWS account.
 
 
     
-    
+
+WHat happen here? 
+  
+   1. AWS creates an EFS file system.
+   2. Encryption at rest is enabled 
+   3. General purpose performance mode is enabled
+   4. Elastic throughput is enabled
+   5. AWS generates the actuall EFS file system ID.
+
+   At this point, the file system exists, but EC2 cannot access it until we configure networking and mount targets.
