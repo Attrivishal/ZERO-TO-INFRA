@@ -1956,3 +1956,17 @@ At this point, the file system exists, but EC2 cannot access it until we configu
     The security rule allows inbound NFS traffic only from the specified EC2 security group.
 
     Also ensure the EC2 security group permits outbound TCP 2049.
+
+9.5 Create EFS Mount Targets
+
+  Now create mount targets in both Availability Zones.
+
+    resource "aws_efs_mount_target" "application_mount" {
+     for_each = var.efs_subnet_ids
+
+     file_system_id  = aws_efs_file_system.application_efs.id
+     subnet_id       = each.value
+     security_groups = [aws_security_group.efs.id]
+  }
+
+  
