@@ -1435,47 +1435,46 @@ For Example:
           security_groups = [aws_security_group.efs.id]
      }
 
-  
-   Here the Reference is:
-       
+Here the Reference is:
+
        Terraform understands that the EFS file system must exist before its mount target can be created.
 
        Dependency:
-           
+
               EFS File System
                     |
                     |
               EFS Mount Target
-     
-  Terraform create the resource in dependency order and reverses that order during destruction. 
+
+
+Terraform create the resource in dependency order and reverses that order during destruction.
 
 ## 7.5 In-place Updates
- 
-  
-  When a supported arguments changes, terraform may update the existing EFS file system without replacing it. 
-  
-  For example- changing tags:
-   
-  original:
-      
+
+When a supported arguments changes, terraform may update the existing EFS file system without replacing it.
+
+For example- changing tags:
+
+original:
+
         tags = {
           Name = "application-efs"
         }
 
-  Updated:
-    
+Updated:
+
     tags = {
        Name        = "application-efs"
        Environment = "production"
     }
 
-  Terraform detects the difference and plans an in-place update.
+Terraform detects the difference and plans an in-place update.
 
-  Typical plan symbol:
-    
+Typical plan symbol:
+
     ~ update in-place
 
-  The existing file system remains the same.
+The existing file system remains the same.
 
 ## 7.6 Resource Replacement
 
@@ -1495,162 +1494,160 @@ Conceptually:
              v
       Create New EFS
 
- -This is especially important for persistent storage.
+-This is especially important for persistent storage.
 
- -Before approving a replacement, investigate:
+-Before approving a replacement, investigate:
 
- -Whether the existing file system contains important data.
+-Whether the existing file system contains important data.
 
- -Whether a backup is available.
+-Whether a backup is available.
 
- -Whether applications depend on the existing file system.
+-Whether applications depend on the existing file system.
 
- -Whether mount targets and dependent resources need migration.
+-Whether mount targets and dependent resources need migration.
 
- -Whether downtime is acceptable.
+-Whether downtime is acceptable.
 
-Important: 
+Important:
 
 Do not assume that Terraform replacement automatically transfers data from the old EFS file system to the new one.
 
-## 7.7 Resource Destruction 
+## 7.7 Resource Destruction
 
 If an EFS resource is removed from terraform configuration while still managed in state, terraform generally plans to destroy it.
- 
 
- Example:
-      
+Example:
+
       resource "aws_efs_file_system" "application_efs" {
           encrypted = true
       }
 
      If this resource is removed from main.tf. Terraform detects that it is no longer part of the desired configuration.
 
-  Typical plan representation:
-   
-    - destroy 
+Typical plan representation:
 
- Before applying, verify that:
-  
-  1. The file system is no longer required.
-  2. Important data has been backed up
-  3. Application no longer depend on it.
-  4. Associated mounts targets and other dependent resources are hanled correctly.
+    - destroy
+
+Before applying, verify that:
+
+1. The file system is no longer required.
+2. Important data has been backed up
+3. Application no longer depend on it.
+4. Associated mounts targets and other dependent resources are hanled correctly.
 
 ## 7.8 Lifecycle Protection
-   
-   For important Terraform from planning destruction while the protection rule remains in the configuration. 
 
-   It is useful for reducing accidental deletion risk.
+For important Terraform from planning destruction while the protection rule remains in the configuration.
 
-   However:
-      
+It is useful for reducing accidental deletion risk.
+
+However:
+
       1. It does not prevent directly through AWS.
       2. Removing the resource configuration also removes the protection rule.
       3. It does not replace backups or recovery planning.
 
 ## 7.9 Terraform Referesh and drift Detection
 
- Infrastructure drift occurs when actual AWS infrastructure changes outside Terraform.
+Infrastructure drift occurs when actual AWS infrastructure changes outside Terraform.
 
- For example:
-   
-   1. Someone changes EFS targets directly in AWS.
-   2. Someone modifies throughput settings through the AWS console.
-   3. Another automation pocess changes a managed resource.
+For example:
 
-   Terraform can detect differences during plannig.
+1.  Someone changes EFS targets directly in AWS.
+2.  Someone modifies throughput settings through the AWS console.
+3.  Another automation pocess changes a managed resource.
 
-   RUN:
-      
+Terraform can detect differences during plannig.
+
+RUN:
+
         terraform plan
 
-   Terraform refereshes its knowledge of managed resources and compares the actual infrastructure with the desired configuration.
+Terraform refereshes its knowledge of managed resources and compares the actual infrastructure with the desired configuration.
 
-   You can also use:
-      
+You can also use:
+
         terraform plan -referesh-only
-   
-   This generates a plan focused on updating Terraform state to reflect remote infrastructure changes.
 
-   Remember: 
-   Drift detection helps identify differences; it does not automatically mean Terraform should overwrite every external change.
-   
+This generates a plan focused on updating Terraform state to reflect remote infrastructure changes.
+
+Remember:
+Drift detection helps identify differences; it does not automatically mean Terraform should overwrite every external change.
+
 ## 7.10 Important Terraform Commands
 
-  Command                       Purpose
-  terraform init                initializes the working directory
-  terraform validate            check configuration validity
-  terrafirm fmt                 formats Terraform files
-  terraform plan                show proposes infrastructure changes
-  terraform apply               shows approved changes
-  terraform state list          Lists managed resources
-  terraform statw show          Displays a resource in state 
-  terraform plan -refresh-only  Plans state updates based on remote infrastructure
+Command Purpose
+terraform init initializes the working directory
+terraform validate check configuration validity
+terrafirm fmt formats Terraform files
+terraform plan show proposes infrastructure changes
+terraform apply shows approved changes
+terraform state list Lists managed resources
+terraform statw show Displays a resource in state
+terraform plan -refresh-only Plans state updates based on remote infrastructure
 
 ## 8 What happens When Configuration Changes?
 
-  Terraform continously  compares the desired configuration with the existing AWS Infrastructure.
+Terraform continously compares the desired configuration with the existing AWS Infrastructure.
 
-  When you modify an EFS configuration, Terraform determines whether the existing file system can be updated or whether a new resources is required. 
+When you modify an EFS configuration, Terraform determines whether the existing file system can be updated or whether a new resources is required.
 
-  For EFS, understanding these changes is important because the file system may contain persistent application data. 
+For EFS, understanding these changes is important because the file system may contain persistent application data.
 
 ## 8.1 Changing Tags
 
-   Suppose your original configuration is:
-      
+Suppose your original configuration is:
+
        tags = {
           Name = "application-efs"
        }
 
-   You update it to:
-    
+You update it to:
+
        tags = {
           Name = "application-efs"
           Environment = "production"
        }
 
-   Run: 
-      
+Run:
+
       Terraform plan
 
-   Expected plan representation:
-     
+Expected plan representation:
+
      ~ resource "aws_efs_file_system" "application_efs" {
      + tags = {
         + "Environment" = "production"
         + "Name"        = "application-efs"
        }
     }
- 
- What happens?
 
-   1. Terraform detects the tag change.
-   2. The existing EFS file system is updated.
-   3. The file system ID remains unchanged.
-   4. Existing files are not recreated or deleted.
+What happens?
 
-   This is an in-place update.
+1.  Terraform detects the tag change.
+2.  The existing EFS file system is updated.
+3.  The file system ID remains unchanged.
+4.  Existing files are not recreated or deleted.
+
+This is an in-place update.
 
 ## Changing Encryption Settings
-  
-  Suppose your original configuration is:
-    
+
+Suppose your original configuration is:
+
     encrypted = false
 
-  You change it to:
-    
+You change it to:
+
     encrypted = true
 
-  Important: 
-     
+Important:
+
        EFS encyption at rest is selected when the file system is created. You cannot simply enable encryption on an existing file system through a normal in-place update.
 
-       Changing this setting require a migration strategy involving a new encrypted file system and data transfer. 
+       Changing this setting require a migration strategy involving a new encrypted file system and data transfer.
 
-
- Conceptually: 
+Conceptually:
 
      Existing EFS (Unencrypted)
                |
@@ -1665,23 +1662,22 @@ If an EFS resource is removed from terraform configuration while still managed i
 The same caution applies when changing the encryption key: do not assume that changing kms_key_id will update the existing file system in place.
 
 Production consideration:
-    
-     Plan the migration, data synchronization, application cutover, and rollback strategy before replacing the storage resource.
 
+     Plan the migration, data synchronization, application cutover, and rollback strategy before replacing the storage resource.
 
 ## 8.3 Changing Performance Mode
 
-   Suppose your configuration uses:
-       
+Suppose your configuration uses:
+
        performance_mode = "generalPurpose"
 
-   You attempt to change it to:
+You attempt to change it to:
 
        performance_mode = "maxIO"
-   
-   EFS performance mode is selected during file-system creation and cannot simply be changed on an exsting file system. 
 
-   A new file system may be required.
+EFS performance mode is selected during file-system creation and cannot simply be changed on an exsting file system.
+
+A new file system may be required.
 
           Existing EFS
                 |
@@ -1691,77 +1687,76 @@ Production consideration:
                 |
           Switch Applications
 
-   Remember:
+Remember:
 
       Performance mode is an architectural decision.Choose it according to workload requirements before creating the file system.
 
 ## 8.4 Changing Throughput Mode
-   
-   Suppose your original configuration is:
-     
+
+Suppose your original configuration is:
+
       throughput_mode = "elastic"
-   
-   You change it to:
-      
+
+You change it to:
+
       throughout_mode         = "provisioned"
       provisioned_throughput  = 10
 
-   Terraform detects the configuration change.
-   
-   Expected plan representation:
-       
+Terraform detects the configuration change.
+
+Expected plan representation:
+
     ~ resource "aws_efs_file_system" "application_efs" {
     ~ throughput_mode                 = "elastic" -> "provisioned"
     + provisioned_throughput_in_mibps = 10
-   } 
 
-    
-  What happens?
+}
+
+What happens?
 
       Terraform updates the throughput configuration.
- 
+
       The existing file system remains in place.
 
       Existing files remain available.
 
       The throughput configuration changes according to the selected mode.
 
-  You can also change provisioned throughput without replacing the file system, subject to AWS service limits and requirements.
+You can also change provisioned throughput without replacing the file system, subject to AWS service limits and requirements.
 
 ## 8.5 Changine Lifecycle Policy
-   
-   Original configiration:
-     
+
+Original configiration:
+
      lifecycle_policy {
           transition_to_ia = "AFTER_30_DAYS"
      }
 
-   Updated configuration:
-    
+Updated configuration:
+
       lifecycle_policy {
           transition_to_ia = "AFTER_60_DAYS"
       }
 
+Terraform detects the lifecycle policy change and updates the file system configuration:
 
- Terraform detects the lifecycle policy change and updates the file system configuration:
-     
- What happens? 
-      
+What happens?
+
        1. The lifecycle policy is modified.
-       2. The existing file system remains. 
+       2. The existing file system remains.
        3. Eligible files follow the updated transition policy.
        4. Existing files are not immediately moved because the configuration changed.
 
-    Lifecycle policies control storage-class tansitions based on file access and eligibility. 
+    Lifecycle policies control storage-class tansitions based on file access and eligibility.
 
 ## 8.6 Changing storage availability configuration
-  
-   Suppose you created a regional EFS file system and later decide that you want one Zone storage. 
 
-   These are different storage availability configurations.
+Suppose you created a regional EFS file system and later decide that you want one Zone storage.
 
-   You cannot simply convert an existing regional file system into a one zone file system through an ordinary in-palce update.
-      
+These are different storage availability configurations.
+
+You cannot simply convert an existing regional file system into a one zone file system through an ordinary in-palce update.
+
     You need to create a new file system with the desired storage configuration and migrate the data.
 
 Example One Zone configuration:
@@ -1770,16 +1765,16 @@ Example One Zone configuration:
      availability_zone_name = "us-east-1a"
      encrypted              = true
     }
- 
- Important: 
-     
-     Changing the availability zone placement of a One zone file system is not an ordinary update either. Plan a migration when changing the storage placement. 
+
+Important:
+
+     Changing the availability zone placement of a One zone file system is not an ordinary update either. Plan a migration when changing the storage placement.
 
 ## 8.7 Practical Change-Management Workflow
-  
+
     When we modify EFS configuration, Just follow this process:
-        
-            Modify Terraform COnfiguration 
+
+            Modify Terraform COnfiguration
                         |
                         |
                   terraform fmt
@@ -1793,7 +1788,7 @@ Example One Zone configuration:
                         |
                +-----------------+
                 |                |
-            Safe Update        Replacement 
+            Safe Update        Replacement
                 |                |
                 |                |
               Review         Plan Migration
@@ -1805,23 +1800,22 @@ Example One Zone configuration:
                         |
                         |
                  Verify AWS EFS
-               
-     
-     Do not apply a replacement or destruction plan until you understand its impact on existing data and applications.
 
+
+     Do not apply a replacement or destruction plan until you understand its impact on existing data and applications.
 
 ## 9 Practical Example: Deploying Amazon EFS with terraform
 
-   We'll build a small but relaistic AWS infrastructure lab. 
+We'll build a small but relaistic AWS infrastructure lab.
 
-   Scenario: 
-        
+Scenario:
+
         You have two EC2 instances running a web application. Both instances need access to the same shared directory so that files uploaded through one instance can be accessed by the other.
 
-   We'll use Amazon EFS as the shared storage layer.
+We'll use Amazon EFS as the shared storage layer.
 
-   Architecture: 
-      
+Architecture:
+
                  Application User
                          |
                          |
@@ -1833,17 +1827,17 @@ Example One Zone configuration:
                          |
                          |
          + ----------------------------- +
-         |          Amazon EFS          | 
+         |          Amazon EFS          |
          |     Shared File storage      |
          +------------------------------+
-  
+
      Conceptual application architecture. We will build the EFS storage and connectivity first; the load balancer and EC2 instances are separate infrastructure components.
 
-  We'll implement this progressively rather than creating everything in one large Terraform file.
+We'll implement this progressively rather than creating everything in one large Terraform file.
 
 ## 9.1 Practical lab - requirements
-   
-   Before writing Terraform code, understand what we are building. 
+
+Before writing Terraform code, understand what we are building.
 
      Component                  Responsibility
 
@@ -1853,23 +1847,22 @@ Example One Zone configuration:
      EC2 Instances               Access Shared files
      VPC                         Provide network
 
-   Prequisities:
+Prequisities:
 
     You should have:
-        
+
         1. An AWS VPC
         2. Two private subnets in different Availability Zones.
         3. An EC2 security group for the application instances.
         4. Two EC2 instances, or an existing EC2 instance for initial testing.
         5. AWS CLI and Terraform configured
 
- For this lab, we will reuse the VPC, subnets, and EC2 security group rather than creating another VPC.
+For this lab, we will reuse the VPC, subnets, and EC2 security group rather than creating another VPC.
 
 ## 9.2 Define the Terraform variables
-  
-   Create variables.tf
 
-     
+Create variables.tf
+
       variable "aws_region" {
           description = "AWS Regions"
           type        = string
@@ -1883,7 +1876,7 @@ Example One Zone configuration:
      -----------------------------------------------
       variable "ec2_security_group_id" {
           description = "Security group attached to EC2 instances"
-          type        = string 
+          type        = string
       }
      -----------------------------------------------
       varible "efs_subnet_ids" {
@@ -1891,8 +1884,8 @@ Example One Zone configuration:
           type        = map(string)
       }
 
-Example:  terraform.tfvars
-   
+Example: terraform.tfvars
+
             aws_region            = "us-east-1"
             vpc_id                = "vpc-xxxxxxxx"
             ec2_security_group_id = "sg-xxxxxxxx"
@@ -1905,9 +1898,9 @@ Example:  terraform.tfvars
 These are placeholders. Replace them with IDs from your AWS account.
 
 ## 9.3 Create the EFS File System
-  
-  Create main.tf.
-     
+
+Create main.tf.
+
      resource "aws_efs_file_system" "application_efs" {
      creation_token = "application-efs-lab"
 
@@ -1922,15 +1915,44 @@ These are placeholders. Replace them with IDs from your AWS account.
      }
     }
 
+WHat happen here?
 
+1.  AWS creates an EFS file system.
+2.  Encryption at rest is enabled
+3.  General purpose performance mode is enabled
+4.  Elastic throughput is enabled
+5.  AWS generates the actuall EFS file system ID.
+
+At this point, the file system exists, but EC2 cannot access it until we configure networking and mount targets.
+
+## 9.4 Create the EFS Security Group
+
+     resource "aws_security_group" "efs" {
+     name        = "application-efs-sg"
+     description = "Allow NFS access from application EC2 instances"
+     vpc_id      = var.vpc_id
+
+    ingress {
+    description     = "Allow NFS from application EC2 instances"
+    from_port       = 2049
+    to_port         = 2049
+    protocol        = "tcp"
+    security_groups = [var.ec2_security_group_id]
+    }
+
+     tags = {
+     Name        = "application-efs-sg"
+    Environment = "development"
+    }
+   }
+
+
+  Why Port 2049?
     
+    EFS uses NFS (Network File System) for standard file access.
 
-WHat happen here? 
-  
-   1. AWS creates an EFS file system.
-   2. Encryption at rest is enabled 
-   3. General purpose performance mode is enabled
-   4. Elastic throughput is enabled
-   5. AWS generates the actuall EFS file system ID.
+    TCP port 2049 is used for communication between EC2 clients and EFS mount targets.
 
-   At this point, the file system exists, but EC2 cannot access it until we configure networking and mount targets.
+    The security rule allows inbound NFS traffic only from the specified EC2 security group.
+
+    Also ensure the EC2 security group permits outbound TCP 2049.
