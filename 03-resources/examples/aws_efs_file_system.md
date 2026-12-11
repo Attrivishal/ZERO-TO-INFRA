@@ -2089,3 +2089,5 @@ At this point, the file system exists, but EC2 cannot access it until we configu
 Once the plan is correct:
   
   terraform apply
+
+  
