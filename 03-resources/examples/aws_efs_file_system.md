@@ -2090,9 +2090,11 @@ Once the plan is correct:
   
   terraform apply
 
+   Terraform creates the file system, security group, and mount targets in dependency order.
 
+   Wait until the mount targets become available before attempting to mount EFS from EC2.
 
-  
-
-
-  
+## 9.10 Verfiy the EFS Resources
+   Check Terraform state:
+       
+       terraform state list
