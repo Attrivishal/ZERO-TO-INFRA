@@ -2137,4 +2137,4 @@ You can also verify the resources in the AWS Console under Amazon EFS.
  
  Step 2: Create a mount directory.
 
-    sudo mkdir -p /mnt/efs
+      sudo mkdir -p /mnt/efs
