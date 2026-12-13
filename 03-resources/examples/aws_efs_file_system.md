@@ -2116,3 +2116,25 @@ Check mount target IP addresses:
     terraform output efs_mount_target_ips
 
 You can also verify the resources in the AWS Console under Amazon EFS.
+
+## 9.11 Mount EFS on EC2
+    
+ Now we move from Terraform infrastructure creation to operating-system configuration.
+
+  On a Linux EC2 instance:
+
+  Step 1: Install the EFS mount helper.
+
+  For Amazon Linux 2023:
+
+  Step 1: Install the EFS mount helper.
+
+  For Amazon Linux 2023:
+
+  sudo dnf install -y amazon-efs-utils
+
+     sudo dnf install -y amazon-efs-utils
+ 
+ Step 2: Create a mount directory.
+
+    sudo mkdir -p /mnt/efs
