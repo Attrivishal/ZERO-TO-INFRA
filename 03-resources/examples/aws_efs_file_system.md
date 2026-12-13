@@ -2098,3 +2098,21 @@ Once the plan is correct:
    Check Terraform state:
        
        terraform state list
+    
+ Expected output:
+     
+      aws_efs_file_system.application_efs
+      aws_security_group.efs
+      aws_efs_mount_target.application_mount["us-east-1a"]
+      aws_efs_mount_target.application_mount["us-east-1b"]
+
+
+Check the EFS file system ID:
+   
+    terraform output efs_file_system_id
+
+Check mount target IP addresses:
+
+    terraform output efs_mount_target_ips
+
+You can also verify the resources in the AWS Console under Amazon EFS.
