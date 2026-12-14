@@ -2147,3 +2147,43 @@ Step 3: Mount the EFS file system.
    This uses TLS to encrypt data in transit.
 
 Step 4: Verify the mount.
+  
+     df -hT /mnt/efs
+
+  You can also run:
+     
+      mount | grep efs
+
+## 9.12 Test Shared Storage Between Two EC2 Instances
+  
+On EC2-A:
+
+         echo "Hello from EC2-A" | sudo tee /mnt/efs/test.txt
+
+On EC2-B, after mounting the same EFS file system:
+         
+         cat /mnt/efs/test.txt
+
+Expected output:
+
+
+      Hello from EC2-A
+
+Expected result
+
+ EC2-B can read the file created by EC2-A through the shared EFS file system.
+
+ This demonstrates the main purpose of EFS: shared file access across multiple compute instances.
+
+ ## 9.13 Clean Up Resources
+
+   After completing the lab, inspect the infrastructure:
+
+       terraform plan -destroy
+
+   
+   If you no longer need the resources, you can remove them:
+       
+       terraform destroy
+
+  Important: Destroying the EFS file system deletes its stored data. Back up anything you need before cleanup. Also ensure no other clients or resources depend on the file system.
