@@ -2138,3 +2138,12 @@ You can also verify the resources in the AWS Console under Amazon EFS.
  Step 2: Create a mount directory.
 
       sudo mkdir -p /mnt/efs
+
+Step 3: Mount the EFS file system.
+
+   Replace the example ID with your actual EFS ID:
+      
+         sudo mount -t efs -o tls fs-xxxxxxxx:/ /mnt/efs
+   This uses TLS to encrypt data in transit.
+
+Step 4: Verify the mount.
