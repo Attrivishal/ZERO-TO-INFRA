@@ -2940,3 +2940,166 @@ EBS is suitable for workloads requiring block devices, such as operating system 
 - Be able to explain how Terraform creates EFS infrastructure.
 - Practice troubleshooting connection and permission issues.
 - Be prepared to explain a shared-storage architecture involving multiple EC2 instances.
+
+# 13. Key Takeaways — Amazon EFS
+
+## 13.1 What You Learned
+
+Amazon Elastic File System (EFS) is a managed, elastic file storage service that allows multiple clients to access shared files simultaneously.
+
+Important concepts:
+
+- EFS provides shared file storage.
+- Multiple EC2 instances can mount the same EFS file system.
+- EFS uses NFS for file access.
+- NFS communication uses TCP port 2049.
+- EFS storage is independent of EC2 instance lifecycle.
+- Regional EFS stores data redundantly across multiple Availability Zones.
+
+## 13.2 Important EFS Components
+
+| Component | Purpose |
+|---|---|
+| EFS File System | Stores files and directories |
+| Mount Target | Provides network access to EFS |
+| VPC | Provides network environment |
+| Security Group | Controls network access |
+| NFS | Protocol used to access EFS |
+| Access Point | Provides application-specific access configuration |
+
+## 13.3 Important Terraform Resources
+
+| Terraform Resource | Purpose |
+|---|---|
+| `aws_efs_file_system` | Creates an EFS file system |
+| `aws_efs_mount_target` | Creates an EFS mount target |
+| `aws_efs_access_point` | Creates an EFS Access Point |
+| `aws_security_group` | Controls EFS network access |
+
+## 13.4 Important Terraform Arguments
+
+| Argument | Purpose |
+|---|---|
+| `creation_token` | Identifies the file system creation request |
+| `encrypted` | Enables encryption at rest |
+| `kms_key_id` | Specifies the KMS key |
+| `performance_mode` | Defines file system performance mode |
+| `throughput_mode` | Defines throughput configuration |
+| `provisioned_throughput_in_mibps` | Configures provisioned throughput |
+| `availability_zone_name` | Selects the AZ for One Zone EFS |
+| `lifecycle_policy` | Configures storage lifecycle transitions |
+| `tags` | Adds resource metadata |
+
+## 13.5 Important Differences: EBS vs EFS
+
+| Feature | EBS | EFS |
+|---|---|---|
+| Storage type | Block | File |
+| Primary access model | Attached block device | Shared network file system |
+| Multiple EC2 access | Depends on volume type and configuration | Designed for concurrent multi-client access |
+| Scaling | Volume capacity management | Elastic storage |
+| Common use case | OS disks, application disks | Shared application files |
+
+## 13.6 EFS Architecture
+
+A typical shared-storage architecture:
+
+```text
+              Application Users
+                      |
+                      v
+             Application Load Balancer
+                      |
+              -------------------
+              |                 |
+              v                 v
+           EC2-A              EC2-B
+              |                 |
+              |                 |
+              v                 v
+          EFS Mount          EFS Mount
+             Target             Target
+              |                 |
+              -------------------
+                      |
+                      v
+                EFS File System
+                      |
+               Shared File Data
+```
+
+Both EC2 instances access the same file system.
+
+## 13.7 Important Commands
+
+Terraform commands:
+
+```bash
+terraform init
+terraform fmt
+terraform validate
+terraform plan
+terraform apply
+terraform state list
+terraform state show <resource-address>
+terraform destroy
+```
+
+AWS CLI commands:
+
+```bash
+aws efs describe-file-systems
+
+aws efs describe-mount-targets \
+  --file-system-id fs-xxxxxxxx
+```
+
+Linux commands:
+
+```bash
+df -h
+
+mount | grep efs
+
+ls -la /mnt/efs
+
+nc -zv <EFS-MOUNT-TARGET-IP> 2049
+```
+
+## 13.8 Production Best Practices
+
+1. Enable encryption at rest.
+2. Use TLS when mounting EFS where appropriate.
+3. Restrict NFS access to trusted security groups.
+4. Create mount targets in the required Availability Zones.
+5. Configure backups and test recovery.
+6. Monitor storage and throughput usage.
+7. Configure appropriate Linux permissions.
+8. Use EFS Access Points when application-specific access controls are needed.
+9. Review Terraform plans before modifying or deleting EFS.
+10. Avoid accidental destruction of important file systems.
+
+## 13.9 Final Revision Checklist
+
+- [ ] Understand EFS and its use cases.
+- [ ] Understand EBS vs EFS.
+- [ ] Understand EFS architecture.
+- [ ] Understand mount targets.
+- [ ] Understand Regional vs One Zone.
+- [ ] Understand NFS and TCP 2049.
+- [ ] Understand EFS security groups.
+- [ ] Understand Access Points.
+- [ ] Understand performance and throughput modes.
+- [ ] Understand EFS encryption and backups.
+- [ ] Understand Terraform EFS resources.
+- [ ] Understand Terraform dependencies and lifecycle.
+- [ ] Understand EFS troubleshooting.
+- [ ] Practice shared-storage implementation.
+
+## 13.10 Final Summary
+
+Amazon EFS provides scalable, shared file storage for applications running across multiple EC2 instances.
+
+From a Terraform perspective, the key learning is that creating the file system is only one part of the implementation. You must also configure mount targets, networking, security groups, and client-side mounting.
+
+A production-ready EFS implementation requires attention to availability, security, permissions, monitoring, backups, and infrastructure lifecycle management.
