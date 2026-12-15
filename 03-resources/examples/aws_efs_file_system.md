@@ -2348,3 +2348,336 @@ Terraform automatically creates the required dependency relationships.
 - Linux permissions still control file access.
 - EFS should have an appropriate backup strategy.
 - Review Terraform plans carefully before changing or destroying EFS resources.
+
+
+
+# 11. Troubleshooting Amazon EFS
+
+## 11.1 EFS Mount Command Fails
+
+**Problem:** The EC2 instance cannot mount the EFS file system.
+
+Example:
+
+```bash
+sudo mount -t efs -o tls fs-xxxxxxxx:/ /mnt/efs
+```
+
+**Possible causes:**
+- EFS mount helper is not installed.
+- Incorrect file system ID.
+- No mount target exists in the required Availability Zone.
+- Network connectivity is unavailable.
+- Security group rules are incorrect.
+
+**Investigation:**
+
+Check whether EFS utilities are installed:
+
+```bash
+which mount.efs
+```
+
+Check available mount targets:
+
+```bash
+aws efs describe-mount-targets \
+  --file-system-id fs-xxxxxxxx
+```
+
+**Resolution:**
+- Install `amazon-efs-utils`.
+- Verify the file system ID.
+- Ensure mount targets exist.
+- Check security groups and network connectivity.
+
+## 11.2 Connection Timeout While Mounting EFS
+
+**Problem:** The mount command hangs or returns a connection timeout.
+
+Example:
+
+```text
+Connection timed out
+```
+
+**Possible causes:**
+- TCP port 2049 is blocked.
+- EFS security group does not allow inbound NFS traffic.
+- EC2 security group outbound traffic is restricted.
+- Network ACL rules block traffic.
+- Incorrect routing or network configuration.
+
+**Investigation:**
+
+Check NFS connectivity:
+
+```bash
+nc -zv <EFS-MOUNT-TARGET-IP> 2049
+```
+
+Check security group rules:
+
+```bash
+aws ec2 describe-security-groups \
+  --group-ids sg-xxxxxxxx
+```
+
+**Resolution:**
+- Allow inbound TCP 2049 on the EFS security group from the EC2 security group.
+- Verify EC2 outbound rules.
+- Check network ACLs and routing.
+- Confirm that the mount target is available.
+
+## 11.3 Permission Denied While Accessing EFS
+
+**Problem:** EFS mounts successfully, but the application cannot create or modify files.
+
+Example:
+
+```text
+Permission denied
+```
+
+**Possible causes:**
+- Incorrect Linux ownership.
+- Incorrect directory permissions.
+- Application runs under a different Linux user.
+- EFS Access Point enforces a different POSIX identity.
+
+**Investigation:**
+
+Check mounted file systems:
+
+```bash
+df -h
+```
+
+Check directory permissions:
+
+```bash
+ls -ld /mnt/efs
+```
+
+Check the current user:
+
+```bash
+whoami
+```
+
+**Resolution:**
+
+Review ownership and permissions. For example:
+
+```bash
+sudo chown ec2-user:ec2-user /mnt/efs
+sudo chmod 755 /mnt/efs
+```
+
+Use appropriate permissions for the application rather than applying broad permissions such as `777`.
+
+## 11.4 EC2 Cannot Reach the EFS Mount Target
+
+**Problem:** The EC2 instance cannot establish a connection to EFS.
+
+**Possible causes:**
+- EC2 and EFS are configured in different VPCs without connectivity.
+- Mount target is in an incorrect subnet.
+- Security group rules are incorrect.
+- Network ACLs block traffic.
+
+**Investigation:**
+
+Check the EC2 instance's VPC and subnet:
+
+```bash
+aws ec2 describe-instances \
+  --instance-ids i-xxxxxxxx \
+  --query "Reservations[].Instances[].{VPC:VpcId,Subnet:SubnetId}"
+```
+
+Check EFS mount targets:
+
+```bash
+aws efs describe-mount-targets \
+  --file-system-id fs-xxxxxxxx
+```
+
+**Resolution:**
+- Verify VPC configuration.
+- Verify subnet placement.
+- Check security groups and network ACLs.
+- Ensure network connectivity exists between the client and mount target.
+
+## 11.5 Terraform Fails to Create an EFS Mount Target
+
+**Problem:** Terraform returns an error while creating `aws_efs_mount_target`.
+
+Example:
+
+```text
+Error creating EFS mount target
+```
+
+**Possible causes:**
+- Invalid file system ID.
+- Subnet belongs to a different VPC.
+- Invalid security group.
+- Another mount target already exists in the same Availability Zone for that VPC.
+- AWS service limits or resource constraints.
+
+**Investigation:**
+
+Run:
+
+```bash
+terraform validate
+terraform plan
+```
+
+Check existing mount targets:
+
+```bash
+aws efs describe-mount-targets \
+  --file-system-id fs-xxxxxxxx
+```
+
+Inspect Terraform resource configuration:
+
+```bash
+terraform state show aws_efs_file_system.example
+```
+
+**Resolution:**
+- Verify the file system reference.
+- Confirm the subnet belongs to the correct VPC.
+- Verify security group IDs.
+- Ensure only one mount target exists per AZ in the VPC.
+- Review the exact AWS API error before changing configuration.
+
+## 11.6 EFS DNS Resolution Issues
+
+**Problem:** The EC2 instance cannot resolve the EFS DNS name.
+
+**Possible causes:**
+- VPC DNS resolution is disabled.
+- VPC DNS hostnames are disabled.
+- Incorrect file system ID or DNS name.
+- Missing or unavailable mount target configuration.
+
+**Investigation:**
+
+Check DNS resolution:
+
+```bash
+nslookup fs-xxxxxxxx.efs.us-east-1.amazonaws.com
+```
+
+Alternatively:
+
+```bash
+dig fs-xxxxxxxx.efs.us-east-1.amazonaws.com
+```
+
+**Resolution:**
+- Verify VPC DNS support and DNS hostnames.
+- Verify the EFS file system ID and region.
+- Confirm mount targets are available.
+- Check the VPC DNS configuration.
+
+## 11.7 EFS Mounts Successfully but Files Are Not Visible on Another EC2
+
+**Problem:** An application writes files through one EC2 instance, but another EC2 instance cannot see them.
+
+**Possible causes:**
+- Both instances are not mounting the same EFS file system.
+- One instance is using a different mount point.
+- Application is writing to a local directory instead of EFS.
+- File permissions prevent access.
+
+**Investigation:**
+
+On both EC2 instances:
+
+```bash
+df -h
+```
+
+Check the mount:
+
+```bash
+mount | grep efs
+```
+
+Check the file system contents:
+
+```bash
+ls -la /mnt/efs
+```
+
+**Resolution:**
+- Confirm both instances mount the same EFS file system.
+- Verify the application writes to the EFS mount point.
+- Check Linux ownership and permissions.
+
+## 11.8 EFS Mount Target Is Not Available
+
+**Problem:** An EFS mount target is not in the available state.
+
+**Possible causes:**
+- AWS is still creating the mount target.
+- Incorrect subnet or security group configuration.
+- AWS service-side issue.
+
+**Investigation:**
+
+```bash
+aws efs describe-mount-targets \
+  --file-system-id fs-xxxxxxxx
+```
+
+Check the returned `LifeCycleState`.
+
+**Resolution:**
+- Wait for the mount target to become available.
+- Verify the subnet and security group.
+- Review AWS service errors if the state does not progress.
+
+## 11.9 Useful Troubleshooting Commands
+
+| Command | Purpose |
+|---|---|
+| `df -h` | Check mounted file systems |
+| `mount \| grep efs` | Check EFS mounts |
+| `ls -ld /mnt/efs` | Inspect directory permissions |
+| `whoami` | Check current Linux user |
+| `nc -zv <IP> 2049` | Test NFS connectivity |
+| `nslookup <EFS-DNS>` | Test DNS resolution |
+| `dig <EFS-DNS>` | Inspect DNS response |
+| `aws efs describe-file-systems` | Inspect EFS file systems |
+| `aws efs describe-mount-targets` | Inspect mount targets |
+| `terraform validate` | Validate Terraform configuration |
+| `terraform plan` | Inspect proposed infrastructure changes |
+| `terraform state show <address>` | Inspect a resource in Terraform state |
+
+## 11.10 Recommended Troubleshooting Workflow
+
+When EFS is not working, investigate in this order:
+
+1. **File system:** Is the EFS file system available?
+2. **Mount target:** Does a mount target exist in the required AZ?
+3. **Network:** Can EC2 reach the mount target?
+4. **Security:** Is TCP 2049 allowed?
+5. **DNS:** Can the EC2 instance resolve the EFS DNS name?
+6. **Client:** Is the EFS mount helper installed?
+7. **Mount:** Is the file system mounted successfully?
+8. **Permissions:** Can the application user access the files?
+
+### Key Takeaways
+
+- Most EFS mount failures involve networking, security groups, DNS, or client configuration.
+- TCP port 2049 is essential for NFS communication.
+- A successful mount does not guarantee correct file permissions.
+- Terraform errors and Linux mount errors require different investigation methods.
+- Always identify the root cause before changing infrastructure.
+
