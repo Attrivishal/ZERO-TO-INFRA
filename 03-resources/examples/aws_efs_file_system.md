@@ -2681,3 +2681,262 @@ When EFS is not working, investigate in this order:
 - Terraform errors and Linux mount errors require different investigation methods.
 - Always identify the root cause before changing infrastructure.
 
+
+# 12. Amazon EFS Interview Questions
+
+## 12.1 Basic Interview Questions
+
+### Q1. What is Amazon EFS?
+
+Amazon Elastic File System (EFS) is a fully managed, elastic file storage service provided by AWS. It allows multiple EC2 instances to access the same shared file system simultaneously.
+
+### Q2. What is the difference between EBS and EFS?
+
+| Feature | EBS | EFS |
+|---|---|---|
+| Storage type | Block storage | File storage |
+| Access | Typically attached to EC2 | Shared across multiple clients |
+| Protocol | Block device interface | NFS |
+| Scaling | Volume capacity managed by user | Automatically grows and shrinks |
+| Use case | OS disks, databases | Shared application files |
+
+### Q3. Can multiple EC2 instances access the same EFS?
+
+Yes. Multiple EC2 instances can mount and access the same EFS file system simultaneously, provided they have network connectivity and appropriate permissions.
+
+### Q4. What is an EFS Mount Target?
+
+A mount target is a network endpoint that allows EC2 instances to connect to an EFS file system within a VPC.
+
+It provides a private IP address through which clients access EFS.
+
+### Q5. Which protocol does EFS use?
+
+Amazon EFS uses Network File System (NFS), specifically NFSv4.1 for Linux clients.
+
+### Q6. Which port is required for EFS communication?
+
+TCP port `2049` is used for NFS communication.
+
+### Q7. Does EFS data survive EC2 termination?
+
+Yes. EFS storage is independent of EC2 instance lifecycle. Terminating an EC2 instance does not automatically delete its EFS data.
+
+### Q8. Does EFS automatically create mount targets?
+
+No. Mount targets must be created separately to provide network access to the file system.
+
+### Q9. What are EFS Access Points?
+
+EFS Access Points are application-specific entry points that can enforce a particular POSIX user identity and root directory when clients access the file system.
+
+### Q10. What is the difference between Regional and One Zone EFS?
+
+- **Regional:** Stores data redundantly across multiple Availability Zones.
+- **One Zone:** Stores data in a single Availability Zone.
+
+Regional EFS is generally suitable when multi-AZ storage resilience is required.
+
+## 12.2 Terraform-Specific Interview Questions
+
+### Q11. Which Terraform resource creates an EFS file system?
+
+```hcl
+resource "aws_efs_file_system" "example" {
+  encrypted = true
+
+  tags = {
+    Name = "application-efs"
+  }
+}
+```
+
+The resource is `aws_efs_file_system`.
+
+### Q12. Which Terraform resource creates an EFS Mount Target?
+
+```hcl
+resource "aws_efs_mount_target" "example" {
+  file_system_id  = aws_efs_file_system.example.id
+  subnet_id       = var.subnet_id
+  security_groups = [aws_security_group.efs.id]
+}
+```
+
+The resource is `aws_efs_mount_target`.
+
+### Q13. How do you connect an EFS file system to an EC2 instance using Terraform?
+
+You generally need:
+
+1. An EFS file system.
+2. An EFS mount target.
+3. An EFS security group allowing inbound TCP 2049 from the EC2 security group.
+4. Network connectivity between EC2 and the mount target.
+5. EFS client utilities installed on EC2.
+6. A mount command or persistent mount configuration.
+
+### Q14. How does Terraform manage dependencies between EFS and mount targets?
+
+Terraform uses resource references to create implicit dependencies.
+
+For example:
+
+```hcl
+file_system_id = aws_efs_file_system.example.id
+```
+
+Terraform understands that the file system must exist before creating the mount target.
+
+### Q15. What happens if you change the EFS tags in Terraform?
+
+Terraform generally updates the tags in place. The file system does not need to be recreated.
+
+### Q16. Can you change EFS performance mode after creation?
+
+No. EFS performance mode is selected when the file system is created and cannot be changed afterward. A new file system and data migration may be required.
+
+### Q17. Can you change EFS throughput mode?
+
+Yes. Throughput mode can be changed through supported AWS operations and Terraform updates without recreating the file system in typical supported configurations.
+
+### Q18. How do you protect an EFS resource from accidental Terraform deletion?
+
+Use the Terraform lifecycle argument:
+
+```hcl
+lifecycle {
+  prevent_destroy = true
+}
+```
+
+This blocks Terraform plans that would destroy the protected resource while this lifecycle rule remains in its configuration.
+
+### Q19. How can you inspect EFS resources managed by Terraform?
+
+```bash
+terraform state list
+```
+
+Inspect a particular resource:
+
+```bash
+terraform state show aws_efs_file_system.example
+```
+
+### Q20. What should you verify before running `terraform destroy` on EFS?
+
+- Whether the file system contains important data.
+- Whether backups exist.
+- Whether mount targets and dependent resources will be deleted.
+- Whether the destruction is intentional.
+
+## 12.3 Scenario-Based Interview Questions
+
+### Q21. You have two EC2 instances behind an Application Load Balancer. Both instances need access to the same uploaded files. What would you use?
+
+**Answer:**
+
+I would use Amazon EFS as shared storage.
+
+Both EC2 instances would mount the same EFS file system. When one instance writes a file, the other instance can access it through the shared file system, subject to permissions and application-level coordination.
+
+### Q22. Your EC2 instance cannot mount EFS. How would you troubleshoot it?
+
+**Answer:**
+
+I would investigate systematically:
+
+1. Verify that the EFS file system exists and is available.
+2. Check whether mount targets exist.
+3. Verify security group rules.
+4. Confirm TCP 2049 connectivity.
+5. Check DNS resolution.
+6. Verify that EFS utilities are installed.
+7. Inspect the mount error and relevant system logs.
+
+### Q23. Your EFS mount command returns a connection timeout. What could be wrong?
+
+**Answer:**
+
+The most likely causes are network connectivity problems, blocked TCP port 2049, incorrect security group rules, restrictive network ACLs, or an unavailable mount target.
+
+I would test connectivity to the mount target IP using:
+
+```bash
+nc -zv <EFS-MOUNT-TARGET-IP> 2049
+```
+
+### Q24. Two EC2 instances mount EFS, but one cannot write files. What would you check?
+
+**Answer:**
+
+I would check:
+- Linux user identity.
+- File and directory ownership.
+- POSIX permissions.
+- EFS Access Point configuration, if used.
+
+A successful mount does not guarantee write permissions.
+
+### Q25. Your company wants shared storage across multiple Availability Zones. Which EFS configuration would you choose?
+
+**Answer:**
+
+I would choose Regional EFS and create mount targets in the required Availability Zones.
+
+This provides multi-AZ storage resilience and allows clients to access EFS through local mount targets.
+
+### Q26. What happens if an EC2 instance is terminated while using EFS?
+
+**Answer:**
+
+The EC2 instance is terminated, but the EFS file system and its data remain available. Another authorized EC2 instance can mount the same file system.
+
+### Q27. Your Terraform plan shows that an EFS file system will be replaced. What would you do?
+
+**Answer:**
+
+I would not immediately apply the plan.
+
+I would:
+1. Identify which argument is forcing replacement.
+2. Check whether the change is necessary.
+3. Review the data migration requirements.
+4. Confirm backups.
+5. Plan a migration to a new file system if required.
+6. Apply only after validating the migration strategy.
+
+### Q28. Can EFS replace EBS for every workload?
+
+**Answer:**
+
+No. EFS is file storage, while EBS provides block storage.
+
+EBS is suitable for workloads requiring block devices, such as operating system disks and many database configurations. EFS is suitable for shared file access across multiple instances.
+
+## 12.4 Important Interview Concepts to Revise
+
+| Concept | What to remember |
+|---|---|
+| EFS | Managed elastic file storage |
+| EBS | Block storage |
+| Mount Target | Network endpoint for EFS |
+| NFS | Network File System |
+| TCP 2049 | NFS communication port |
+| Access Point | Application-specific access configuration |
+| Regional EFS | Data redundancy across multiple AZs |
+| One Zone EFS | Storage in one AZ |
+| Terraform resource | `aws_efs_file_system` |
+| Mount target resource | `aws_efs_mount_target` |
+| Terraform dependency | Resource references |
+| Data protection | Backups and recovery planning |
+
+### Key Takeaways
+
+- Understand the difference between EBS and EFS.
+- Know how mount targets and security groups work.
+- Understand NFS and TCP port 2049.
+- Be able to explain how Terraform creates EFS infrastructure.
+- Practice troubleshooting connection and permission issues.
+- Be prepared to explain a shared-storage architecture involving multiple EC2 instances.
