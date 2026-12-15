@@ -2187,3 +2187,14 @@ Expected result
        terraform destroy
 
   Important: Destroying the EFS file system deletes its stored data. Back up anything you need before cleanup. Also ensure no other clients or resources depend on the file system.
+
+9.14 Key Takeaway
+
+ This practical lab demonstrates how Terraform can create an encrypted EFS file system, configure secure NFS access, create mount targets across Availability Zones, and enable EC2 instances to share files.
+
+The important distinction is:
+- Terraform creates and manages the AWS infrastructure.
+- Mount targets provide network connectivity.
+- Security groups control NFS traffic.
+- Linux mounts the file system.
+- Applications read and write shared files.
