@@ -22,7 +22,7 @@ Learn storage resources and how they relate to compute.
 
 - [x] EBS Volume
 - [x] EBS Snapshot
-- [ ] EFS File System
+- [x] EFS File System
 
 **Goal:** Understand AWS storage options and their relationship with compute resources.
 
