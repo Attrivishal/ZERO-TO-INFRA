@@ -2174,8 +2174,7 @@ Expected result
  EC2-B can read the file created by EC2-A through the shared EFS file system.
 
  This demonstrates the main purpose of EFS: shared file access across multiple compute instances.
-
- ## 9.13 Clean Up Resources
+## 9.13 Clean Up Resources
 
    After completing the lab, inspect the infrastructure:
 
@@ -2187,8 +2186,7 @@ Expected result
        terraform destroy
 
   Important: Destroying the EFS file system deletes its stored data. Back up anything you need before cleanup. Also ensure no other clients or resources depend on the file system.
-
-9.14 Key Takeaway
+## 9.14 Key Takeaway
 
  This practical lab demonstrates how Terraform can create an encrypted EFS file system, configure secure NFS access, create mount targets across Availability Zones, and enable EC2 instances to share files.
 
@@ -2198,3 +2196,155 @@ The important distinction is:
 - Security groups control NFS traffic.
 - Linux mounts the file system.
 - Applications read and write shared files.
+
+## 10. Common Mistakes in Amazon EFS
+
+### 10.1 Creating an EFS File System Without Mount Targets
+
+Creating an EFS file system does not automatically make it accessible to EC2 instances.
+
+**Why it happens:**  
+The EFS file system is the storage layer. Mount targets provide network access from the VPC.
+
+**How to avoid it:**
+- Create mount targets in the required Availability Zones.
+- Ensure the EC2 instances can reach those mount targets.
+- Verify that the mount target is available before attempting to mount EFS.
+
+### 10.2 Incorrect Security Group Configuration
+
+EFS uses NFS, which requires TCP port `2049`.
+
+**Common mistakes:**
+- Missing inbound TCP 2049 rule on the EFS security group.
+- Allowing traffic from the wrong EC2 security group.
+- Restrictive EC2 outbound rules blocking TCP 2049.
+
+**How to avoid it:**
+
+Allow inbound NFS traffic from the intended EC2 security group:
+
+```hcl
+ingress {
+  from_port       = 2049
+  to_port         = 2049
+  protocol        = "tcp"
+  security_groups = [var.ec2_security_group_id]
+}
+```
+
+Keep access restricted to trusted clients rather than opening NFS to the entire internet.
+
+### 10.3 Using Subnets From Different VPCs
+
+EFS mount targets must be created in subnets belonging to the VPC associated with the file system.
+
+**How to avoid it:**
+- Verify that all mount target subnets belong to the intended VPC.
+- Ensure the EC2 instances have network connectivity to the EFS mount targets.
+
+### 10.4 Creating Multiple Mount Targets in the Same Availability Zone
+
+For a Regional EFS file system, you can create only one mount target per Availability Zone in a VPC.
+
+**How to avoid it:**
+- Create one mount target per required AZ.
+- Use subnets from distinct Availability Zones.
+
+### 10.5 Forgetting to Install the EFS Mount Helper
+
+Creating EFS and mount targets does not automatically mount the file system on EC2.
+
+**How to avoid it:**
+
+Install the EFS utilities on supported Amazon Linux systems:
+
+```bash
+sudo dnf install -y amazon-efs-utils
+```
+
+Then mount the file system:
+
+```bash
+sudo mkdir -p /mnt/efs
+
+sudo mount -t efs -o tls fs-xxxxxxxx:/ /mnt/efs
+```
+
+### 10.6 Incorrect File System Permissions
+
+Successfully mounting EFS does not guarantee that an application can read or write files.
+
+**Why it happens:**
+- Incorrect Linux ownership.
+- Incorrect file permissions.
+- Different users running applications on different EC2 instances.
+
+**How to avoid it:**
+- Configure appropriate Linux ownership and permissions.
+- Understand POSIX permissions.
+- Consider EFS Access Points for controlled application access.
+
+### 10.7 Assuming EFS Is a Backup Solution
+
+EFS provides managed, durable file storage, but it should not be treated as a complete backup strategy.
+
+**How to avoid it:**
+- Configure EFS backups using AWS Backup where appropriate.
+- Define recovery requirements.
+- Test restoration procedures.
+
+### 10.8 Choosing the Wrong Throughput Mode
+
+Selecting a throughput mode without understanding the application's workload can lead to unnecessary costs or performance limitations.
+
+**How to avoid it:**
+- Understand Elastic, Provisioned, and Bursting throughput.
+- Review workload requirements.
+- Monitor actual throughput consumption.
+
+### 10.9 Accidentally Destroying EFS Data
+
+Removing an EFS resource from Terraform configuration can result in Terraform planning its destruction.
+
+**How to avoid it:**
+- Review `terraform plan` before applying.
+- Use `prevent_destroy` where appropriate.
+- Confirm backups and recovery requirements before deleting production file systems.
+
+Example:
+
+```hcl
+lifecycle {
+  prevent_destroy = true
+}
+```
+
+Remember: `prevent_destroy` is a safeguard, not a backup. Removing the resource configuration can also remove this protection.
+
+### 10.10 Ignoring Terraform Dependencies
+
+Creating mount targets before the EFS file system exists can cause dependency problems if references are not configured correctly.
+
+**How to avoid it:**
+
+Reference the file system directly:
+
+```hcl
+resource "aws_efs_mount_target" "example" {
+  file_system_id  = aws_efs_file_system.example.id
+  subnet_id       = var.subnet_id
+  security_groups = [aws_security_group.efs.id]
+}
+```
+
+Terraform automatically creates the required dependency relationships.
+
+### Key Takeaways
+
+- EFS requires mount targets for network access.
+- NFS communication uses TCP port 2049.
+- Mount targets must use valid subnets in the correct VPC.
+- Linux permissions still control file access.
+- EFS should have an appropriate backup strategy.
+- Review Terraform plans carefully before changing or destroying EFS resources.
