@@ -18,4 +18,3 @@
    1.2 Understanding VPC in Simple Terms
 
    
-

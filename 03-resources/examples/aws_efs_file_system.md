@@ -3102,4 +3102,4 @@ Amazon EFS provides scalable, shared file storage for applications running acros
 
 From a Terraform perspective, the key learning is that creating the file system is only one part of the implementation. You must also configure mount targets, networking, security groups, and client-side mounting.
 
-A production-ready EFS implementation requires attention to availability, security, permissions, monitoring, backups, and infrastructure lifecycle management.
+A production-ready EFS implementation requires attention to availability, security, permissions, monitoring, backups, and infrastructure lifecycle management.ff
