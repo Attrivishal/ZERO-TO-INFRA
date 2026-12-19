@@ -8,6 +8,7 @@
 
    Inside this network, You can laugh and manage AWS resources such as:
 
+
      1. EC2 instances
      2. RDS databases
      3. Load Balancers
@@ -18,3 +19,6 @@
    1.2 Understanding VPC in Simple Terms
 
    
+   
+
+
