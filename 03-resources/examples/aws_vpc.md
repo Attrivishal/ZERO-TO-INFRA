@@ -17,8 +17,19 @@
    A VPC gives you control over how your cloud resources are connected and how they communicate with each other.
 
    1.2 Understanding VPC in Simple Terms
+    
+    Think of a VPC as your own private network inside AWS.
+
+    Just as an organization has its own office network where computers and servers communicate, a VPC provides a similar networking environment for cloud resources.
+
+    You decide how your network is organized and how resources communicate.
+
+
+   
+
 
    
    
+
 
 
