@@ -24,10 +24,20 @@
 
     You decide how your network is organized and how resources communicate.
 
+    1.3 Simple Example:
+      
+      Suppose you are building an application on AWS.
 
+      You create a VPC named application-vpc and launch two EC2 instances inside it.
+
+      Both the instances belong to the samr VPC and can communicate with each other when the required networking and security rules permit it. 
+
+   
 
 
    
+   
+
    
 
 
