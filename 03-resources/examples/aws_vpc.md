@@ -74,15 +74,27 @@
     
     resource "aws_vpc" "main" {
       cidr_block = "10.0.0.0/16"
-      
+
       tags = {
         Name = "application-vpc"
       }
     }
 
+    We'll understand every argument and configuration later in the Terraform implementation section.
 
+  1.6 Key Takeaways
+      
+       -> VPC stands for Virtual Private Cloud.
 
+      -> It is an AWS networking service.
 
+      -> It provides a logically isolated virtual network.
+
+      -> AWS resources can be launched inside a VPC.
+
+      -> It gives you control over cloud networking.
+
+      -> Terraform uses aws_vpc to create a VPC.
    
 
 
