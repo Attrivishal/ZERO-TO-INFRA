@@ -48,8 +48,8 @@
           |                  |
           +------------------+
 
-
-
+   This is a basic example of resources running inside a VPC.
+   
 
    
    
