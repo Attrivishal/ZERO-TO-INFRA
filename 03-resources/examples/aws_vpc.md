@@ -49,10 +49,24 @@
           +------------------+
 
    This is a basic example of resources running inside a VPC.
-   
 
-   
-   
+
+   1.4 Important Characteristic 
+      
+
+    1. A VPC is logically isolated within AWS.
+
+    2. A VPC belongs to a single AWS Region.
+
+    3. It can span multiple Availability Zones within that Region.
+
+    4.You can define its IP address range.
+
+    5.You control its networking and security configuration.
+
+    6. AWS provides a default VPC, and you can also create custom VPCs.
+
+    
 
    
 
