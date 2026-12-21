@@ -32,7 +32,23 @@
 
       Both the instances belong to the samr VPC and can communicate with each other when the required networking and security rules permit it. 
 
-   
+           AWS CLOUD
+                  |
+                  |
+          +------------------+
+          |       VPC        |
+          |                  |
+          |  +------------+  |
+          |  | EC2 - A    |  |
+          |  +------------+  |
+          |                  |
+          |  +------------+  |
+          |  | EC2 - B    |  |
+          |  +------------+  |
+          |                  |
+          +------------------+
+
+
 
 
    
