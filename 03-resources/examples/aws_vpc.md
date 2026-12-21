@@ -66,7 +66,22 @@
 
     6. AWS provides a default VPC, and you can also create custom VPCs.
 
+1.5 VPC in Terraform
+  
+  Terraform provides the aws_vpc resources to create and manage a VPC. 
+
+  Basic Syntax:
     
+    resource "aws_vpc" "main" {
+      cidr_block = "10.0.0.0/16"
+      
+      tags = {
+        Name = "application-vpc"
+      }
+    }
+
+
+
 
    
 
