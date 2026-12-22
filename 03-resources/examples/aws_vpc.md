@@ -156,4 +156,17 @@
 
         This gives network engineers control over private IP addressing and network planning.
 
-        
+        3. Network Security
+          
+          Organizations need to control which resources can communicate with each other. 
+
+          VPC networking supports security mechanisms such as:
+              
+              -> Security Group
+              -> Network ACLs
+              -> Route Tables
+
+          This mechanisms help control network traffic and restrict unauthorized access.
+
+          
+
