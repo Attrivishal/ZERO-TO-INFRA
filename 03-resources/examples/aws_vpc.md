@@ -130,4 +130,30 @@
     Amazon VPC provides this networking environment.
        
 
+    2.2 Why do Organizations Use VPC?
 
+      Organization can create separate VPCs for different workloads or environments.
+
+
+      For example:
+         
+         1. Development VPC
+         2. Testing VPC
+         3. Production VPC
+
+      This helps separate infrastructure and control communication between environments. 
+
+      2. IP Address Management 
+        
+        So You know that Every network needs an IP address range to identify its resources.
+
+        VPC allows you to define the IP address for your network 
+
+        Example:
+           
+           Application VPC
+           10.0.0.0/16
+
+        This gives network engineers control over private IP addressing and network planning.
+
+        
