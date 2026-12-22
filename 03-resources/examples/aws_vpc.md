@@ -103,3 +103,31 @@
 
 
 
+## 2. Why Do We Need Amazon VPC?
+    
+    2.1 The Need for Network Isolation
+
+    Let's Imagine a company hosting its application on AWS.
+
+    The Application has:
+       
+       -> Web Servers
+       -> Application Servers
+       -> Databases
+       -> Internal Services
+    
+    Basically these resources need to communicate with each other. However, they should not all be accessible to everyone.
+
+    for example:
+       
+       - Customers Should access the application.
+       - Application servers should communicates with databases.
+       - Databases should not be directly accessible from the public internet.
+       - Only authorized adminstrators should manage servers.
+
+    We need a way to organize these resources and control their network communication. 
+
+    Amazon VPC provides this networking environment.
+       
+
+
