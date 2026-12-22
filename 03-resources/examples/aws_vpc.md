@@ -1,36 +1,35 @@
 ## AWS VPC (Virtual Private Cloud)
 
 ## 1. What is Amazon VPC?
-   
-   1.1 Definiton
 
-   Amazon VPC (Virtual Private Cloud) is a networking service provided by AWS that allows you to create your own logically isolated virtual network within the AWS Cloud.
+  1.1 Definiton
 
-   Inside this network, You can laugh and manage AWS resources such as:
+Amazon VPC (Virtual Private Cloud) is a networking service provided by AWS that allows you to create your own logically isolated virtual network within the AWS Cloud.
 
+Inside this network, You can laugh and manage AWS resources such as:
 
      1. EC2 instances
      2. RDS databases
      3. Load Balancers
      4. Other AWS networking and application services
 
-   A VPC gives you control over how your cloud resources are connected and how they communicate with each other.
+A VPC gives you control over how your cloud resources are connected and how they communicate with each other.
 
-   1.2 Understanding VPC in Simple Terms
-    
+  1.2 Understanding VPC in Simple Terms
+
     Think of a VPC as your own private network inside AWS.
 
     Just as an organization has its own office network where computers and servers communicate, a VPC provides a similar networking environment for cloud resources.
 
     You decide how your network is organized and how resources communicate.
 
-    1.3 Simple Example:
-      
+  1.3 Simple Example:
+
       Suppose you are building an application on AWS.
 
       You create a VPC named application-vpc and launch two EC2 instances inside it.
 
-      Both the instances belong to the samr VPC and can communicate with each other when the required networking and security rules permit it. 
+      Both the instances belong to the samr VPC and can communicate with each other when the required networking and security rules permit it.
 
            AWS CLOUD
                   |
@@ -48,11 +47,9 @@
           |                  |
           +------------------+
 
-   This is a basic example of resources running inside a VPC.
+This is a basic example of resources running inside a VPC.
 
-
-   1.4 Important Characteristic 
-      
+  1.4 Important Characteristic
 
     1. A VPC is logically isolated within AWS.
 
@@ -66,12 +63,12 @@
 
     6. AWS provides a default VPC, and you can also create custom VPCs.
 
-1.5 VPC in Terraform
-  
-  Terraform provides the aws_vpc resources to create and manage a VPC. 
+  1.5 VPC in Terraform
 
-  Basic Syntax:
-    
+Terraform provides the aws_vpc resources to create and manage a VPC.
+
+Basic Syntax:
+
     resource "aws_vpc" "main" {
       cidr_block = "10.0.0.0/16"
 
@@ -83,7 +80,7 @@
     We'll understand every argument and configuration later in the Terraform implementation section.
 
   1.6 Key Takeaways
-      
+
        -> VPC stands for Virtual Private Cloud.
 
       -> It is an AWS networking service.
@@ -95,40 +92,33 @@
       -> It gives you control over cloud networking.
 
       -> Terraform uses aws_vpc to create a VPC.
-   
-
-
-
-   
-
-
 
 ## 2. Why Do We Need Amazon VPC?
-    
+
     2.1 The Need for Network Isolation
 
     Let's Imagine a company hosting its application on AWS.
 
     The Application has:
-       
+
        -> Web Servers
        -> Application Servers
        -> Databases
        -> Internal Services
-    
+
     Basically these resources need to communicate with each other. However, they should not all be accessible to everyone.
 
     for example:
-       
+
        - Customers Should access the application.
        - Application servers should communicates with databases.
        - Databases should not be directly accessible from the public internet.
        - Only authorized adminstrators should manage servers.
 
-    We need a way to organize these resources and control their network communication. 
+    We need a way to organize these resources and control their network communication.
 
     Amazon VPC provides this networking environment.
-       
+
 
     2.2 Why do Organizations Use VPC?
 
@@ -136,37 +126,50 @@
 
 
       For example:
-         
+
          1. Development VPC
          2. Testing VPC
          3. Production VPC
 
-      This helps separate infrastructure and control communication between environments. 
+      This helps separate infrastructure and control communication between environments.
 
-      2. IP Address Management 
-        
-        So You know that Every network needs an IP address range to identify its resources.
+   2. IP Address Management
 
-        VPC allows you to define the IP address for your network 
+     So You know that Every network needs an IP address range to identify its resources.
 
-        Example:
-           
+     VPC allows you to define the IP address for your network
+
+       Example:
+
            Application VPC
            10.0.0.0/16
 
-        This gives network engineers control over private IP addressing and network planning.
+    This gives network engineers control over private IP addressing and network planning.
 
-        3. Network Security
-          
-          Organizations need to control which resources can communicate with each other. 
+  3. Network Security
 
-          VPC networking supports security mechanisms such as:
-              
-              -> Security Group
-              -> Network ACLs
-              -> Route Tables
+    Organizations need to control which resources can communicate with each other.
 
-          This mechanisms help control network traffic and restrict unauthorized access.
+    VPC networking supports security mechanisms such as:
 
-          
+          -> Security Group
+          -> Network ACLs
+          -> Route Tables
 
+     This mechanisms help control network traffic and restrict unauthorized access.
+
+     4. Public and Private Network Design
+
+       Not every application component need direct internet connectivity. 
+
+         For example: 
+             
+            -> A public-facing load balancer may need internet access.
+
+            -> Application servers may need to remain private.
+
+           -> Databases should generally remain inaccessible directly from the internet.
+
+    VPC allows engineers to design separate network segments for these requirements.
+
+    
