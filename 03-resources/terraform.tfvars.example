@@ -1,0 +1,28 @@
+# Example-only values. Copy to terraform.tfvars and replace placeholders.
+# These values intentionally do not identify a real account or infrastructure.
+aws_region  = "us-east-1"
+bucket_name = "replace-with-a-globally-unique-lowercase-bucket-name"
+
+vpc_name = "replace-with-existing-vpc-name-tag"
+private_subnet_tags = {
+  Tier = "private"
+}
+
+user_name = [
+  "lesson-user-one",
+  "lesson-user-two"
+]
+
+group_name = ["developers", "testers"]
+developer_group = "developers"
+group_memberships = {
+  developers = ["lesson-user-one"]
+  testers    = ["lesson-user-two"]
+}
+
+policy_name = "developers-policy"
+
+ebs_volume_size  = 20
+ebs_volume_type  = "gp3"
+ebs_encrypted    = true
+environment      = "dev"
