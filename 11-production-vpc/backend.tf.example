@@ -1,0 +1,13 @@
+# Copy to backend.tf and replace the placeholders before team/CI use.
+# The S3 bucket and KMS key must already exist and the caller must have
+# s3, KMS, and DynamoDB permissions.
+terraform {
+  backend "s3" {
+    bucket         = "REPLACE_WITH_TERRAFORM_STATE_BUCKET"
+    key            = "production/vpc/terraform.tfstate"
+    region         = "us-east-1"
+    encrypt        = true
+    kms_key_id     = "REPLACE_WITH_KMS_KEY_ID"
+    dynamodb_table = "REPLACE_WITH_TERRAFORM_LOCK_TABLE"
+  }
+}

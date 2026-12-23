@@ -1,5 +1,10 @@
 ## AWS VPC (Virtual Private Cloud)
 
+> Production-oriented Terraform implementation: see
+> [11-production-vpc](../../11-production-vpc/README.md). The example in this
+> document is conceptual and should not be treated as a complete production
+> network implementation.
+
 ## 1. What is Amazon VPC?
 
   1.1 Definiton
