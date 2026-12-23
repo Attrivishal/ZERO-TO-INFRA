@@ -1,205 +1,293 @@
-# Now we write our real resource in this file.
+# Existing AWS resource lesson. The data sources discover a tagged VPC and
+# private subnets instead of requiring account-specific IDs in this example.
+data "aws_vpc" "selected" {
+  filter {
+    name   = "tag:Name"
+    values = [var.vpc_name]
+  }
+}
+
+data "aws_subnets" "private" {
+  filter {
+    name   = "vpc-id"
+    values = [data.aws_vpc.selected.id]
+  }
+
+  tags = var.private_subnet_tags
+}
+
+data "aws_subnet" "private" {
+  id = data.aws_subnets.private.ids[0]
+}
+
+data "aws_ami" "amazon_linux_2023" {
+  most_recent = true
+  owners      = ["amazon"]
+
+  filter {
+    name   = "name"
+    values = ["al2023-ami-*-x86_64"]
+  }
+
+  filter {
+    name   = "architecture"
+    values = ["x86_64"]
+  }
+
+  filter {
+    name   = "virtualization-type"
+    values = ["hvm"]
+  }
+
+  filter {
+    name   = "root-device-type"
+    values = ["ebs"]
+  }
+}
+
+locals {
+  developer_group_name = try(
+    one([for group in aws_iam_group.developers : group.name if group.name == var.developer_group]),
+    null
+  )
+}
+
 resource "aws_s3_bucket" "demo" {
   bucket = var.bucket_name
+
+  tags = {
+    Name = var.bucket_name
+  }
 }
 
-# IAM user
+resource "aws_s3_bucket_public_access_block" "demo" {
+  bucket = aws_s3_bucket.demo.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_ownership_controls" "demo" {
+  bucket = aws_s3_bucket.demo.id
+
+  rule {
+    object_ownership = "BucketOwnerEnforced"
+  }
+}
+
+resource "aws_s3_bucket_versioning" "demo" {
+  bucket = aws_s3_bucket.demo.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "demo" {
+  bucket = aws_s3_bucket.demo.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
 resource "aws_iam_user" "developer" {
-  count = length(var.user_name)
-  name  = var.user_name[count.index]
+  for_each = toset(var.user_name)
+  name     = each.value
 }
 
-# IAM Group
 resource "aws_iam_group" "developers" {
-  count = length(var.group_name)
-  name  = var.group_name[count.index]
+  for_each = toset(var.group_name)
+  name     = each.value
 }
 
-# IAM Policy
+resource "aws_iam_group_membership" "developers_membership" {
+  for_each = {
+    for group_name in var.group_name :
+    group_name => group_name
+  }
+
+  name  = "${each.key}-membership"
+  group = aws_iam_group.developers[each.key].name
+  users = lookup(var.group_memberships, each.key, [])
+}
+
 resource "aws_iam_policy" "developers_policy" {
   name        = var.policy_name
-  description = "Policy for developers group"
+  description = "Read-only access to the lesson S3 bucket"
 
   policy = jsonencode({
     Version = "2012-10-17"
-
     Statement = [
       {
-        Effect = "Allow"
-        Action = [
-          "s3:GetObject",
-          "s3:ListBucket"
-        ]
-
-        Resource = "*"
+        Sid      = "ListLessonBucket"
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket"]
+        Resource = [aws_s3_bucket.demo.arn]
+      },
+      {
+        Sid      = "ReadLessonObjects"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = ["${aws_s3_bucket.demo.arn}/*"]
       }
     ]
   })
 }
 
-# More policy for practice 
-# resource "aws_iam_policy" "developer_policy" {
-#   name        = var.policy_name
-#   description = "Policy for developer user"
+resource "aws_iam_group_policy_attachment" "developers_policy" {
+  count = local.developer_group_name != null ? 1 : 0
 
-#   policy = jsonencode({
-#     Version = "2012-10-17"
+  group      = local.developer_group_name
+  policy_arn = aws_iam_policy.developers_policy.arn
+}
 
-#     Statement = [
-#       {
-#         Effect = "Allow",
-#         Action = [
-#           "s3:GetObject",
-#           "s3:ListBucket"
-#         ]
-#         Resource = "arn:aws:s3:::company-bucket/*"
-#       }
-#     ]
-#   })
-# }
-
-
-# IAM Role (for Lambda)
 resource "aws_iam_role" "developer_role" {
   name = "developer-s3-role"
 
-  ## Trust Policy for the role, which allows AWS Lambda service to assume this role. This is necessary for the Lambda function to access AWS resources on behalf of the user.
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
-
-    Statement = [
-      {
-        Effect = "Allow"
-
-        Principal = {
-          Service = "lambda.amazonaws.com"
-        }
-
-        Action = "sts:AssumeRole"
+    Statement = [{
+      Effect = "Allow"
+      Principal = {
+        Service = "lambda.amazonaws.com"
       }
-    ]
+      Action = "sts:AssumeRole"
+    }]
   })
 }
 
-## Permission policy for the role, which grants the role permission to access s3 bucket.
 resource "aws_iam_policy" "developers_s3_policy" {
   name        = "developers-s3-policy"
-  description = "Policy for developers group to access S3 bucket"
+  description = "Read-only access to the lesson S3 bucket"
 
   policy = jsonencode({
     Version = "2012-10-17"
-
     Statement = [
       {
-        Effect = "Allow"
-
-        Action = [
-          "s3:GetObject",
-          "s3:ListBucket"
-        ]
-
-        Resource = "${aws_s3_bucket.demo.arn}/*"
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket"]
+        Resource = [aws_s3_bucket.demo.arn]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = ["${aws_s3_bucket.demo.arn}/*"]
       }
     ]
   })
 }
 
-# In this we are going to Attach the policy to the role
-# ARN - The Amazon Resource Name (ARN) is a unique identifier for AWS resources. In this case, we are using the ARN of the IAM policy to attach it to the IAM role.
 resource "aws_iam_role_policy_attachment" "developer_s3_policy_attachment" {
   role       = aws_iam_role.developer_role.name
   policy_arn = aws_iam_policy.developers_s3_policy.arn
 }
 
-# Membership of users in group
-# "[*] returns ALL users from a resource, so every group gets the same list of users—to assign different users, use a map that defines which users belong to which group."
-resource "aws_iam_group_membership" "developers_membership" {
-  count = length(var.group_name)
-
-  name = "${aws_iam_group.developers[count.index].name}-membership"
-  # "${aws_iam_group.developers[count.index].name}-membership" we use this to create a unique name for each group membership resource based on the group name.
-  group = aws_iam_group.developers[count.index].name
-
-  users = aws_iam_user.developer[*].name
-}
-
-## IAM Role for EC2 instance.
 resource "aws_iam_role" "developer_ec2_role" {
-  name = "developer-role"
+  name = "developer-ec2-role"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
-
-    Statement = [
-      {
-        Effect = "Allow"
-
-        Principal = {
-          Service = "ec2.amazonaws.com"
-        }
-
-        Action = "sts:AssumeRole"
+    Statement = [{
+      Effect = "Allow"
+      Principal = {
+        Service = "ec2.amazonaws.com"
       }
-    ]
+      Action = "sts:AssumeRole"
+    }]
   })
 }
 
-## Instance profile for the role.
 resource "aws_iam_instance_profile" "developer_profile" {
   name = "developer-profile"
   role = aws_iam_role.developer_ec2_role.name
 }
 
-## Creation of ec2 instance
-resource "aws_instance" "developer_instance" {
-  ami                  = "ami-0c55b159cbfafe1d0"
-  instance_type        = "t2.micro"
-  iam_instance_profile = aws_iam_instance_profile.developer_profile.name
+resource "aws_security_group" "developer_ec2" {
+  name_prefix = "developer-ec2-"
+  description = "Security group for the EC2 resource lesson"
+  vpc_id      = data.aws_vpc.selected.id
+
+  egress {
+    description = "Outbound IPv4"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name = "developer-ec2"
+  }
 }
 
+resource "aws_instance" "developer_instance" {
+  ami                  = data.aws_ami.amazon_linux_2023.id
+  instance_type        = "t3.micro"
+  subnet_id            = data.aws_subnets.private.ids[0]
+  iam_instance_profile = aws_iam_instance_profile.developer_profile.name
+  vpc_security_group_ids = [
+    aws_security_group.developer_ec2.id
+  ]
 
-# EBS VOLUME CREATION
-resource "aws_ebs_volume" "My-ebs" {
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
+  }
+
+  root_block_device {
+    encrypted   = true
+    volume_type = "gp3"
+  }
+}
+
+resource "aws_ebs_volume" "example" {
   size              = var.ebs_volume_size
   type              = var.ebs_volume_type
-  availability_zone = var.ebs_availability_zone
+  availability_zone = data.aws_subnet.private.availability_zone
   encrypted         = var.ebs_encrypted
+
+  tags = {
+    Name = "zero-to-infra-example"
+  }
 }
 
-## Step 1 : Create the file system 
-
-resource "aws_efs_file_system" "My-efs" {
-  creation_token = "My-efs-shared-storage-${var.environment}"
+resource "aws_efs_file_system" "example" {
+  creation_token = "zero-to-infra-shared-storage-${var.environment}"
   encrypted      = true
 
   tags = {
-    Name        = "My-efs-shared-storage"
-    Environment = var.environment
+    Name = "zero-to-infra-shared-storage"
   }
 }
-
-## Step 2 : Create mount target in ONE Subnet
-resource "aws_efs_mount_target" "My-efs" {
-
-  file_system_id  = aws_efs_file_system.My-efs.id
-  subnet_id       = var.private_subnet_ids[0]
-  security_groups = [aws_security_group.efs.id]
-}
-
-## The Security Group
 
 resource "aws_security_group" "efs" {
-  name   = "efs-sg"
-  vpc_id = var.vpc_id # ←  VPC ID
+  name_prefix = "efs-"
+  description = "Allow NFS from the EC2 lesson security group"
+  vpc_id      = data.aws_vpc.selected.id
 
   ingress {
-    from_port   = 2049 # ← NFS port
-    to_port     = 2049
-    protocol    = "tcp"
-    cidr_blocks = ["10.0.0.0/16"] # ← Your VPC CIDR
+    description     = "NFS from EC2 lesson instances"
+    from_port       = 2049
+    to_port         = 2049
+    protocol        = "tcp"
+    security_groups = [aws_security_group.developer_ec2.id]
+  }
+
+  tags = {
+    Name = "efs"
   }
 }
 
+resource "aws_efs_mount_target" "example" {
+  count = length(data.aws_subnets.private.ids)
 
-
-
+  file_system_id  = aws_efs_file_system.example.id
+  subnet_id       = data.aws_subnets.private.ids[count.index]
+  security_groups = [aws_security_group.efs.id]
+}
