@@ -175,3 +175,29 @@ Testing is the most critical step. Once your code is written, use the CLI comman
    -> verify in AWS console.
    -> Improve the code using (variables,tags,outputs,etc).
 
+## Shared AWS resource lesson security baseline
+
+The [03-resources Terraform root](.) is a learning example that combines several
+AWS resource types. Review it conceptually in sections rather than applying
+unreviewed infrastructure.
+
+Before running it:
+
+1. Copy `terraform.tfvars.example` to `terraform.tfvars`.
+2. Replace placeholders with values for an existing VPC and private subnets.
+3. Choose a globally unique, lowercase S3 bucket name.
+4. Confirm AWS credentials and the selected region.
+
+The example discovers the existing VPC and private subnets by tags. It uses
+the AWS provider's Amazon Linux AMI data source instead of a fixed AMI ID.
+The S3 bucket uses public-access blocking, ownership controls, versioning,
+and AES256 encryption. IAM permissions are scoped to the lesson bucket rather
+than `*`. EC2 uses IMDSv2, encrypted storage, a private subnet, and a
+security group; EFS accepts NFS traffic from the EC2 security group instead of
+a broad VPC CIDR.
+
+This root has passed local Terraform formatting and validation checks, but it
+has not been tested against AWS and should not be described as deployed or
+runtime-verified. The existing VPC and subnet tags must exist in the AWS
+account/region before `terraform plan` can be evaluated successfully.
+
