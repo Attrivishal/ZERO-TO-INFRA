@@ -138,7 +138,7 @@ Basic Syntax:
 
       This helps separate infrastructure and control communication between environments.
 
-   2. IP Address Management
+   2.3 IP Address Management
 
      So You know that Every network needs an IP address range to identify its resources.
 
@@ -151,7 +151,7 @@ Basic Syntax:
 
     This gives network engineers control over private IP addressing and network planning.
 
-  3. Network Security
+  2.4 Network Security
 
     Organizations need to control which resources can communicate with each other.
 
@@ -163,7 +163,7 @@ Basic Syntax:
 
      This mechanisms help control network traffic and restrict unauthorized access.
 
-     4. Public and Private Network Design
+  2.5 Public and Private Network Design
 
        Not every application component need direct internet connectivity. 
 
@@ -177,7 +177,21 @@ Basic Syntax:
 
     VPC allows engineers to design separate network segments for these requirements.
 
+ 2.6 Controlled Network Connectivity
     
+    Applicationrunning in AWS often need to communicate with different networks and services.
+      
+      Example
+         - Public Internet
+         - Other VPcs
+         - On-premises data centers
+         - Other AWS services
+    
+    VPC provides the networking foundation for configuring these connections through components such as Internet Gateways, NAT Gateways, VPC Peering, VPN connections, and VPC Endpoints.
+
+    We will study these components separately as we progress through AWS networking. 
+    
+        
 
 
 
