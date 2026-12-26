@@ -190,8 +190,20 @@ Basic Syntax:
     VPC provides the networking foundation for configuring these connections through components such as Internet Gateways, NAT Gateways, VPC Peering, VPN connections, and VPC Endpoints.
 
     We will study these components separately as we progress through AWS networking. 
-    
-        
+
+  2.7 Scalable Application Architecture
+
+  As applications grow, organizations may need:
+
+     - Additional application servers.
+     - More databse resources.
+     - Multiple Availability Zones.
+     - Separate application environments.
+     - Communication between internal services.
+
+     VPC  provides the networking foundation for organizing these resources and controlling their communication. 
+
+  
 
 
 
