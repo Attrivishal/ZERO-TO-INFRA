@@ -204,6 +204,73 @@ Basic Syntax:
      VPC  provides the networking foundation for organizing these resources and controlling their communication. 
 
   
+  ## Real world Industry Scenario 
 
+     Consider an E-commerce company hosting its application on AWS.
 
+     The company needs to provide online shopping services to customers while protecting sensitive information stored in its database.
 
+     Its application contains three main tiers:
+
+       1: Web tier: Handles incoming customers requests.
+       2: Application tier: Processes business logic and application operations.
+       3: Databases Tier: Stores customer information, orders, and application data. 
+
+    A typical network architecture looks like this:
+
+         
+
+                  INTERNET USERS
+                          |
+                          v
+                +-------------------+
+                | Internet Gateway  |
+                +-------------------+
+                          |
+                          v
++------------------------------------------------+
+|                  AWS VPC                       |
+|                10.0.0.0/16                     |
+|                                                |
+|  PUBLIC SUBNET                                 |
+|  10.0.1.0/24                                   |
+|  +------------------------------------------+  |
+|  | Application Load Balancer                |  |
+|  +------------------------------------------+  |
+|                       |                        |
+|                       v                        |
+|  PRIVATE APPLICATION SUBNET                    |
+|  10.0.2.0/24                                   |
+|  +----------------+    +----------------+      |
+|  | EC2 Instance 1 |    | EC2 Instance 2 |      |
+|  +----------------+    +----------------+      |
+|                       |                        |
+|                       v                        |
+|  PRIVATE DATABASE SUBNET                       |
+|  10.0.3.0/24                                   |
+|  +------------------------------------------+  |
+|  | RDS Database                             |  |
+|  +------------------------------------------+  |
+|                                                |
++------------------------------------------------+
+
+How this architecture works?
+  
+  - Customer access the application through internet.
+  - The Internet Gateway provides the internet connectivity required by the internet facing load balancer.
+  - The Application load  balancer distributes incoming requests across healthy application servers.
+  - EC2 instances process application requests.
+  - Application servers communicate with the RDS database through private network connectivity. 
+  - RDS database is isolated and not directly accessible from the internet.
+
+  ## Why this architecture used in industry? 
+    
+    - The database is not directly exposed to the public internet.
+    - Application servers can scale indepently.
+    - Network access can be restricted between application tiers.
+    - Multiple Avaliability zones cab be used for higher availability. 
+    - Infrastructure can be managed consistenly using Terraform.
+
+    NOTE:  This is a conceptual architecture. A production implementation also requires correctly configured route tables, security groups, network ACLs, databases subnet groups, and other networking components.
+
+    
