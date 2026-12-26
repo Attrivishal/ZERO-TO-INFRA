@@ -36,7 +36,7 @@ A VPC gives you control over how your cloud resources are connected and how they
 
       Both the instances belong to the samr VPC and can communicate with each other when the required networking and security rules permit it.
 
-           AWS CLOUD
+               AWS CLOUD
                   |
                   |
           +------------------+
