@@ -1938,4 +1938,5 @@ Verify
 
 For persistent resources such as EBS, always ask:
 
+
 > **"If Terraform changes or replaces this resource, what happens to the data?"**
