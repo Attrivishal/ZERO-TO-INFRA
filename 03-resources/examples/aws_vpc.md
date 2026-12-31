@@ -273,8 +273,16 @@ How this architecture works?
 
     NOTE:  This is a conceptual architecture. A production implementation also requires correctly configured route tables, security groups, network ACLs, databases subnet groups, and other networking components.
      
+   
+   2.8 Default VPC vs Custom VPC
+     
+     AWS  provides  a Default VPC in supported Regions. 
 
+     You can launch AWS resources inside the Default VPC without creating a custom VPC
 
+     However, organizations ofter create custom VPCs when they need greater control over their network architecture. 
+
+     
 
     
 
