@@ -306,3 +306,6 @@ Connectivity with existing corporate networks.
 Greater control over its AWS networking architecture.
 
 A custom VPC is not mandatory for every AWS workload. The choice depends on the application's networking and security requirements.
+
+
+
