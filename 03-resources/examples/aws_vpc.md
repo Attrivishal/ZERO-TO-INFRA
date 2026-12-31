@@ -7,11 +7,11 @@
 
 ## 1. What is Amazon VPC?
 
-  1.1 Definiton
+  1.1 Definition
 
 Amazon VPC (Virtual Private Cloud) is a networking service provided by AWS that allows you to create your own logically isolated virtual network within the AWS Cloud.
 
-Inside this network, You can laugh and manage AWS resources such as:
+Inside this network, you can launch and manage AWS resources such as:
 
      1. EC2 instances
      2. RDS databases
@@ -34,7 +34,7 @@ A VPC gives you control over how your cloud resources are connected and how they
 
       You create a VPC named application-vpc and launch two EC2 instances inside it.
 
-      Both the instances belong to the samr VPC and can communicate with each other when the required networking and security rules permit it.
+      Both the instances belong to the same VPC and can communicate with each other when the required networking and security rules permit it.
 
                AWS CLOUD
                   |
@@ -62,9 +62,9 @@ This is a basic example of resources running inside a VPC.
 
     3. It can span multiple Availability Zones within that Region.
 
-    4.You can define its IP address range.
+    4. You can define its IP address range.
 
-    5.You control its networking and security configuration.
+    5. You control its networking and security configuration.
 
     6. AWS provides a default VPC, and you can also create custom VPCs.
 
