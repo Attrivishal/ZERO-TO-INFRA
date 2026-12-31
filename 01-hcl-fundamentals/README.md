@@ -11,3 +11,5 @@ In this lesson, you will practice the basics of Terraform configuration.
 4. Run the core lifecycle workflow: `init`, `plan`, `apply`, `destroy`.
 
 
+
+
